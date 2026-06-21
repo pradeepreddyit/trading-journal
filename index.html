@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Disciplined Trader — Journal</title>
+<style>
+:root{
+  --bg:#0e1117; --panel:#161b22; --panel2:#1c2230; --border:#2a3242; --text:#e6edf3;
+  --muted:#8b949e; --accent:#2f81f7; --green:#3fb950; --red:#f85149; --yellow:#d29922;
+  --grade-a:#3fb950; --grade-b:#58a6ff; --grade-c:#d29922; --grade-d:#f85149;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5}
+header{background:var(--panel);border-bottom:1px solid var(--border);padding:14px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{font-size:18px;font-weight:700}header h1 .sub{color:var(--muted);font-weight:400;font-size:12px}
+.spacer{flex:1}
+nav{display:flex;gap:4px;background:var(--panel);padding:0 12px;border-bottom:1px solid var(--border);overflow-x:auto}
+nav button{background:none;border:none;color:var(--muted);padding:12px 16px;cursor:pointer;font-size:13px;font-weight:600;border-bottom:2px solid transparent;white-space:nowrap}
+nav button:hover{color:var(--text)}
+nav button.active{color:var(--accent);border-bottom-color:var(--accent)}
+main{padding:20px;max-width:1300px;margin:0 auto}
+.view{display:none}.view.active{display:block}
+.row{display:flex;gap:14px;flex-wrap:wrap}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:16px}
+.card h3{font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:10px}
+.stat{flex:1;min-width:130px}
+.stat .v{font-size:22px;font-weight:700}.stat .l{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.green{color:var(--green)}.red{color:var(--red)}.yellow{color:var(--yellow)}.muted{color:var(--muted)}
+button.btn{background:var(--accent);color:#fff;border:none;padding:9px 16px;border-radius:7px;cursor:pointer;font-weight:600;font-size:13px}
+button.btn:hover{opacity:.9}button.btn.ghost{background:var(--panel2);border:1px solid var(--border);color:var(--text)}
+button.btn.sm{padding:5px 10px;font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}
+th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px;cursor:pointer}
+tbody tr:hover{background:var(--panel2)}
+.tablewrap{overflow-x:auto;background:var(--panel);border:1px solid var(--border);border-radius:10px}
+input,select,textarea{background:var(--bg);border:1px solid var(--border);color:var(--text);padding:8px 10px;border-radius:6px;font-size:13px;font-family:inherit;width:100%}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
+label{display:block;font-size:11px;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.4px}
+.field{margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-start;justify-content:center;padding:30px;overflow:auto;z-index:50}
+.modal.open{display:flex}
+.modal .card{width:100%;max-width:760px}
+.badge{display:inline-block;padding:2px 8px;border-radius:5px;font-size:11px;font-weight:700}
+.g-A{background:rgba(63,185,80,.15);color:var(--grade-a)}.g-B{background:rgba(88,166,255,.15);color:var(--grade-b)}
+.g-C{background:rgba(210,153,34,.15);color:var(--grade-c)}.g-D{background:rgba(248,81,73,.15);color:var(--grade-d)}
+.pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:700}
+.pill.win{background:rgba(63,185,80,.15);color:var(--green)}.pill.loss{background:rgba(248,81,73,.15);color:var(--red)}
+.pill.open{background:rgba(139,148,158,.15);color:var(--muted)}
+.disc-ring{display:flex;align-items:center;gap:18px}
+.ring{width:90px;height:90px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;flex-shrink:0}
+.bar{height:8px;background:var(--bg);border-radius:5px;overflow:hidden;margin-top:4px}
+.bar > i{display:block;height:100%;border-radius:5px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cal .dow{font-size:11px;color:var(--muted);text-align:center;padding:4px}
+.cal .day{background:var(--panel2);border:1px solid var(--border);border-radius:6px;min-height:62px;padding:6px;font-size:11px}
+.cal .day .n{color:var(--muted)}.cal .day .p{font-weight:700;margin-top:4px;font-size:12px}
+.cal .day.win{border-color:rgba(63,185,80,.5)}.cal .day.loss{border-color:rgba(248,81,73,.5)}
+.cal .day.empty{background:transparent;border:none}
+canvas{width:100%;height:220px}
+.help{font-size:11px;color:var(--muted);margin-top:3px}
+.glossary dt{font-weight:700;margin-top:10px}.glossary dd{color:var(--muted);margin-left:0}
+.rules-list li{margin:6px 0;padding:8px 12px;background:var(--panel2);border-radius:6px;border:1px solid var(--border);display:flex;gap:8px;align-items:center}
+.rules-list li input{flex:1;border:none;background:none;padding:0}
+.empty-state{text-align:center;color:var(--muted);padding:40px}
+</style>
+</head>
+<body>
+<header>
+  <h1>📓 Disciplined Trader <span class="sub">— local journal</span></h1>
+  <div class="spacer"></div>
+  <button class="btn ghost sm" onclick="exportData()">⬇ Export</button>
+  <button class="btn ghost sm" onclick="document.getElementById('importFile').click()">⬆ Import</button>
+  <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+  <button class="btn sm" onclick="openTrade()">+ New Trade</button>
+</header>
+<nav id="nav"></nav>
+<main>
+  <section class="view active" id="v-dashboard"></section>
+  <section class="view" id="v-log"></section>
+  <section class="view" id="v-journal"></section>
+  <section class="view" id="v-calendar"></section>
+  <section class="view" id="v-calculators"></section>
+  <section class="view" id="v-rules"></section>
+  <section class="view" id="v-glossary"></section>
+</main>
+
+<!-- Trade modal -->
+<div class="modal" id="tradeModal">
+ <div class="card">
+  <div class="row" style="justify-content:space-between"><h3 id="tmTitle">New Trade</h3><button class="btn ghost sm" onclick="closeModal()">✕</button></div>
+  <div class="grid" style="margin-top:10px">
+    <div class="field"><label>Date Opened</label><input type="date" id="f_dateOpened"></div>
+    <div class="field"><label>Time Opened</label><input type="time" id="f_timeOpened"></div>
+    <div class="field"><label>Asset / Ticker</label><input id="f_asset" placeholder="AAPL"></div>
+    <div class="field"><label>Direction</label><select id="f_direction"><option>Long</option><option>Short</option></select></div>
+    <div class="field"><label>Account</label><input id="f_account" placeholder="Main"></div>
+    <div class="field"><label>Strategy</label><input id="f_strategy" placeholder="Breakout"></div>
+    <div class="field"><label>Setup Grade</label><select id="f_grade"><option>A</option><option>B</option><option>C</option><option>D</option></select></div>
+    <div class="field"><label>Type</label><select id="f_type"><option>Stock</option><option>Option</option><option>Futures</option><option>Forex</option><option>Crypto</option></select></div>
+    <div class="field"><label>Position Size (qty)</label><input type="number" step="any" id="f_size" placeholder="100"></div>
+    <div class="field"><label>$ per point (mult)</label><input type="number" step="any" id="f_mult" value="1"><div class="help">1=shares · options 100 · futures pt value</div></div>
+    <div class="field"><label>Entry Price</label><input type="number" step="any" id="f_entry"></div>
+    <div class="field"><label>Stop Loss</label><input type="number" step="any" id="f_stop"></div>
+    <div class="field"><label>Target (optional)</label><input type="number" step="any" id="f_target"></div>
+    <div class="field"><label>Date Closed</label><input type="date" id="f_dateClosed"></div>
+    <div class="field"><label>Exit Price (blank=open)</label><input type="number" step="any" id="f_exit"></div>
+  </div>
+  <div class="field"><label>Notes / Mistakes / Lessons</label><textarea id="f_notes" rows="2"></textarea></div>
+  <div class="field"><label>Chart Link (optional)</label><input id="f_link" placeholder="https://..."></div>
+  <div class="row" style="justify-content:flex-end;gap:8px"><button class="btn ghost" onclick="closeModal()">Cancel</button><button class="btn" onclick="saveTrade()">Save Trade</button></div>
+ </div>
+</div>
+
+<script>
+/* ---------- storage ---------- */
+const DB_KEY='disciplined_trader_v1';
+let db=load();
+function load(){try{return JSON.parse(localStorage.getItem(DB_KEY))||fresh()}catch(e){return fresh()}}
+function fresh(){return{settings:{startingBalance:10000},trades:[],journal:[],
+  rules:["If my setup is there, I execute without second-guessing.","I never risk more than 1% per trade.","I always set my stop before entering.","I do not add to losers.","I review my journal weekly."],
+  glossary:defaultGlossary()};}
+function save(){localStorage.setItem(DB_KEY,JSON.stringify(db));render()}
+let editId=null, sortKey='dateOpened', sortDir=-1, calMonth=new Date().getMonth(), calYear=new Date().getFullYear();
+
+/* ---------- trade math ---------- */
+function calc(t){
+  const size=+t.size||0, mult=+t.mult||1, entry=+t.entry, stop=+t.stop, exit=t.exit===''||t.exit==null?null:+t.exit, target=t.target===''||t.target==null?null:+t.target;
+  const riskUnit=Math.abs(entry-stop)||0;
+  const riskAmt=riskUnit*size*mult;
+  const plannedRR=(target!=null&&riskUnit)?Math.abs(target-entry)/riskUnit:null;
+  let pnl=null,r=null,result='Open';
+  if(exit!=null){
+    const pts=t.direction==='Long'?(exit-entry):(entry-exit);
+    pnl=pts*size*mult;
+    r=riskAmt?pnl/riskAmt:null;
+    result=pnl>0?'Win':(pnl<0?'Loss':'BE');
+  }
+  return{riskUnit,riskAmt,plannedRR,pnl,r,result};
+}
+const fmt$=n=>(n<0?'-$':'$')+Math.abs(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtPct=n=>(n>=0?'+':'')+n.toFixed(2)+'%';
+
+/* ---------- aggregate stats ---------- */
+function stats(){
+  const closed=db.trades.map(t=>({...t,...calc(t)})).filter(t=>t.pnl!=null);
+  const wins=closed.filter(t=>t.pnl>0), losses=closed.filter(t=>t.pnl<0);
+  const sum=a=>a.reduce((x,y)=>x+y,0);
+  const totalPnL=sum(closed.map(t=>t.pnl));
+  const grossWin=sum(wins.map(t=>t.pnl)), grossLoss=Math.abs(sum(losses.map(t=>t.pnl)));
+  const avgWin=wins.length?grossWin/wins.length:0, avgLoss=losses.length?grossLoss/losses.length:0;
+  const winRate=closed.length?wins.length/closed.length*100:0;
+  const expectancy=closed.length?totalPnL/closed.length:0;
+  const avgR=closed.filter(t=>t.r!=null).length?sum(closed.filter(t=>t.r!=null).map(t=>t.r))/closed.filter(t=>t.r!=null).length:0;
+  const profitFactor=grossLoss?grossWin/grossLoss:(grossWin?Infinity:0);
+  const start=+db.settings.startingBalance||0;
+  return{closed,wins:wins.length,losses:losses.length,winRate,avgWin,avgLoss,wlRatio:avgLoss?avgWin/avgLoss:0,
+    totalPnL,expectancy,avgR,profitFactor,start,current:start+totalPnL,pctChange:start?totalPnL/start*100:0,
+    largestWin:wins.length?Math.max(...wins.map(t=>t.pnl)):0,largestLoss:losses.length?Math.min(...losses.map(t=>t.pnl)):0,
+    open:db.trades.length-closed.length};
+}
+function discipline(){
+  const j=db.journal.filter(e=>e.sys||e.loss||e.risk);
+  if(!j.length)return null;
+  const avg=k=>j.reduce((s,e)=>s+(+e[k]||0),0)/j.length;
+  const sys=avg('sys'),loss=avg('loss'),risk=avg('risk');
+  return{sys,loss,risk,score:(sys+loss+risk)/3};
+}
+
+/* ---------- views ---------- */
+const TABS=[['dashboard','Dashboard'],['log','Trade Log'],['journal','Daily Journal'],['calendar','Calendar'],['calculators','Calculators'],['rules','Rules'],['glossary','Glossary']];
+function buildNav(){document.getElementById('nav').innerHTML=TABS.map(([id,n],i)=>`<button class="${i==0?'active':''}" data-t="${id}" onclick="switchTab('${id}')">${n}</button>`).join('')}
+function switchTab(id){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.t==id));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id=='v-'+id));}
+
+function render(){renderDashboard();renderLog();renderJournal();renderCalendar();renderCalculators();renderRules();renderGlossary()}
+
+function renderDashboard(){
+  const s=stats(),d=discipline();
+  const col=v=>v>0?'green':(v<0?'red':'');
+  const discHtml=d?`
+    <div class="disc-ring">
+      <div class="ring" style="background:conic-gradient(${dColor(d.score)} ${d.score*36}deg,var(--bg) 0)">
+        <div style="background:var(--panel);width:70px;height:70px;border-radius:50%;display:flex;align-items:center;justify-content:center">${d.score.toFixed(1)}</div>
+      </div>
+      <div style="flex:1">
+        ${dbar('System / Strategy',d.sys)}${dbar('Handling Losses',d.loss)}${dbar('Risk Management',d.risk)}
+      </div>
+    </div>`:`<div class="empty-state">Log daily journal entries (with the 1–10 ratings) to build your Discipline Score.</div>`;
+  document.getElementById('v-dashboard').innerHTML=`
+   <div class="row" style="margin-bottom:14px">
+     <div class="card stat"><div class="l">Current Balance</div><div class="v">${fmt$(s.current)}</div></div>
+     <div class="card stat"><div class="l">Total P/L</div><div class="v ${col(s.totalPnL)}">${fmt$(s.totalPnL)}</div></div>
+     <div class="card stat"><div class="l">% Change</div><div class="v ${col(s.pctChange)}">${fmtPct(s.pctChange)}</div></div>
+     <div class="card stat"><div class="l">Win Rate</div><div class="v">${s.winRate.toFixed(1)}%</div><div class="l">${s.wins}W / ${s.losses}L</div></div>
+     <div class="card stat"><div class="l">Expectancy / trade</div><div class="v ${col(s.expectancy)}">${fmt$(s.expectancy)}</div></div>
+   </div>
+   <div class="row">
+     <div class="card" style="flex:2;min-width:320px"><h3>Equity Curve</h3><canvas id="equity"></canvas></div>
+     <div class="card" style="flex:1;min-width:260px"><h3>Discipline Score</h3>${discHtml}</div>
+   </div>
+   <div class="row" style="margin-top:14px">
+     <div class="card stat"><div class="l">Avg Win</div><div class="v green">${fmt$(s.avgWin)}</div></div>
+     <div class="card stat"><div class="l">Avg Loss</div><div class="v red">${fmt$(s.avgLoss)}</div></div>
+     <div class="card stat"><div class="l">Win/Loss Ratio</div><div class="v">${s.wlRatio.toFixed(2)}</div></div>
+     <div class="card stat"><div class="l">Avg R</div><div class="v ${col(s.avgR)}">${s.avgR.toFixed(2)}R</div></div>
+     <div class="card stat"><div class="l">Profit Factor</div><div class="v">${s.profitFactor===Infinity?'∞':s.profitFactor.toFixed(2)}</div></div>
+     <div class="card stat"><div class="l">Largest Win / Loss</div><div class="v"><span class="green">${fmt$(s.largestWin)}</span> / <span class="red">${fmt$(s.largestLoss)}</span></div></div>
+     <div class="card stat"><div class="l">Starting Balance</div><div class="v"><input type="number" value="${s.start}" onchange="db.settings.startingBalance=+this.value;save()" style="font-size:18px;font-weight:700"></div></div>
+   </div>`;
+  drawEquity(s.closed);
+}
+function dColor(v){return v>=7?'var(--green)':v>=5?'var(--yellow)':'var(--red)'}
+function dbar(label,v){return `<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between"><span class="muted" style="font-size:12px">${label}</span><span style="font-weight:700">${v.toFixed(1)}</span></div><div class="bar"><i style="width:${v*10}%;background:${dColor(v)}"></i></div></div>`}
+
+function drawEquity(closed){
+  const c=document.getElementById('equity');if(!c)return;const dpr=window.devicePixelRatio||1;
+  const W=c.clientWidth,H=c.clientHeight;c.width=W*dpr;c.height=H*dpr;const x=c.getContext('2d');x.scale(dpr,dpr);
+  x.clearRect(0,0,W,H);
+  const sorted=[...closed].sort((a,b)=>(a.dateClosed||a.dateOpened||'').localeCompare(b.dateClosed||b.dateOpened||''));
+  let bal=stats().start,pts=[bal];sorted.forEach(t=>{bal+=t.pnl;pts.push(bal)});
+  if(pts.length<2){x.fillStyle='#8b949e';x.font='13px sans-serif';x.fillText('No closed trades yet',12,H/2);return}
+  const min=Math.min(...pts),max=Math.max(...pts),pad=20;
+  const sx=i=>pad+i*(W-2*pad)/(pts.length-1), sy=v=>H-pad-(v-min)/((max-min)||1)*(H-2*pad);
+  x.strokeStyle='#2a3242';x.beginPath();x.moveTo(pad,sy(stats().start));x.lineTo(W-pad,sy(stats().start));x.stroke();
+  x.beginPath();x.lineWidth=2;x.strokeStyle=pts[pts.length-1]>=pts[0]?'#3fb950':'#f85149';
+  pts.forEach((v,i)=>{i?x.lineTo(sx(i),sy(v)):x.moveTo(sx(i),sy(v))});x.stroke();
+  x.fillStyle=x.strokeStyle;pts.forEach((v,i)=>{x.beginPath();x.arc(sx(i),sy(v),2.5,0,7);x.fill()});
+}
+
+function renderLog(){
+  const rows=db.trades.map(t=>({...t,...calc(t)})).sort((a,b)=>{
+    let A=a[sortKey],B=b[sortKey];if(A==null)A='';if(B==null)B='';
+    return (A>B?1:A<B?-1:0)*sortDir;});
+  const head=[['dateOpened','Date'],['asset','Asset'],['direction','Dir'],['grade','Grade'],['type','Type'],['size','Size'],['entry','Entry'],['stop','Stop'],['exit','Exit'],['r','R'],['pnl','P/L'],['result','Result'],['strategy','Strategy']];
+  document.getElementById('v-log').innerHTML=`
+    <div class="row" style="justify-content:space-between;margin-bottom:10px"><h3 style="font-size:16px">Trade Log <span class="muted">(${db.trades.length})</span></h3><button class="btn sm" onclick="openTrade()">+ New Trade</button></div>
+    <div class="tablewrap"><table><thead><tr>${head.map(([k,n])=>`<th onclick="setSort('${k}')">${n}${sortKey==k?(sortDir>0?' ▲':' ▼'):''}</th>`).join('')}<th></th></tr></thead><tbody>
+    ${rows.length?rows.map(t=>`<tr>
+      <td>${t.dateOpened||''}</td><td><b>${t.asset||''}</b></td>
+      <td>${t.direction==='Long'?'🟢 L':'🔴 S'}</td>
+      <td><span class="badge g-${t.grade}">${t.grade||''}</span></td>
+      <td class="muted">${t.type||''}</td><td>${t.size||''}</td>
+      <td>${t.entry!=null?(+t.entry).toLocaleString():''}</td><td>${t.stop!=null?(+t.stop).toLocaleString():''}</td>
+      <td>${t.exit!=null&&t.exit!==''?(+t.exit).toLocaleString():'<span class="muted">—</span>'}</td>
+      <td class="${t.r>0?'green':t.r<0?'red':''}">${t.r!=null?t.r.toFixed(2)+'R':''}</td>
+      <td class="${t.pnl>0?'green':t.pnl<0?'red':''}">${t.pnl!=null?fmt$(t.pnl):''}</td>
+      <td><span class="pill ${t.result==='Win'?'win':t.result==='Loss'?'loss':'open'}">${t.result}</span></td>
+      <td class="muted">${t.strategy||''}</td>
+      <td><button class="btn ghost sm" onclick="openTrade('${t.id}')">edit</button> <button class="btn ghost sm" onclick="delTrade('${t.id}')">✕</button></td>
+    </tr>`).join(''):`<tr><td colspan="14" class="empty-state">No trades yet — click <b>+ New Trade</b>.</td></tr>`}
+    </tbody></table></div>`;
+}
+function setSort(k){if(sortKey==k)sortDir*=-1;else{sortKey=k;sortDir=1}renderLog()}
+
+function renderJournal(){
+  const entries=[...db.journal].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  document.getElementById('v-journal').innerHTML=`
+   <div class="row" style="gap:14px">
+    <div class="card" style="flex:1;min-width:300px">
+      <h3>New Daily Entry</h3>
+      <div class="field"><label>Date</label><input type="date" id="j_date" value="${new Date().toISOString().slice(0,10)}"></div>
+      <div class="grid">
+        <div class="field"><label>Mood (1-10)</label><input type="number" min="1" max="10" id="j_mood"></div>
+        <div class="field"><label>Market Bias</label><input id="j_bias" placeholder="Bullish / Bearish / Neutral"></div>
+      </div>
+      <div class="field"><label>Economic Events</label><input id="j_events" placeholder="CPI, FOMC..."></div>
+      <div class="field"><label>Game Plan (pre-market)</label><textarea id="j_plan" rows="2"></textarea></div>
+      <div class="field"><label>Emotions / Notes (post-market)</label><textarea id="j_emotions" rows="2"></textarea></div>
+      <h3 style="margin-top:6px">Discipline self-rating (1-10)</h3>
+      <div class="grid">
+        <div class="field"><label>System / Strategy</label><input type="number" min="1" max="10" id="j_sys"></div>
+        <div class="field"><label>Handling Losses</label><input type="number" min="1" max="10" id="j_loss"></div>
+        <div class="field"><label>Risk Management</label><input type="number" min="1" max="10" id="j_risk"></div>
+      </div>
+      <button class="btn" onclick="saveJournal()">Save Entry</button>
+    </div>
+    <div class="card" style="flex:2;min-width:340px">
+      <h3>Entries (${entries.length})</h3>
+      ${entries.length?entries.map(e=>`<div style="border-bottom:1px solid var(--border);padding:10px 0">
+        <div class="row" style="justify-content:space-between"><b>${e.date}</b><div>
+          <span class="muted">Mood ${e.mood||'–'}</span> ·
+          Disc <b>${(((+e.sys||0)+(+e.loss||0)+(+e.risk||0))/3).toFixed(1)}</b>
+          <button class="btn ghost sm" onclick="delJournal('${e.id}')">✕</button></div></div>
+        <div class="muted" style="font-size:12px">Bias: ${e.bias||'–'} ${e.events?'· '+e.events:''}</div>
+        ${e.plan?`<div style="font-size:12px"><b>Plan:</b> ${e.plan}</div>`:''}
+        ${e.emotions?`<div style="font-size:12px"><b>Emotions:</b> ${e.emotions}</div>`:''}
+      </div>`).join(''):`<div class="empty-state">No journal entries yet.</div>`}
+    </div>
+   </div>`;
+}
+
+function renderCalendar(){
+  const closed=db.trades.map(t=>({...t,...calc(t)})).filter(t=>t.pnl!=null);
+  const byDay={};closed.forEach(t=>{const d=t.dateClosed||t.dateOpened;if(d){byDay[d]=(byDay[d]||0)+t.pnl}});
+  const first=new Date(calYear,calMonth,1),startDow=first.getDay(),days=new Date(calYear,calMonth+1,0).getDate();
+  const mName=first.toLocaleString('default',{month:'long'});
+  let monthPnL=0;Object.keys(byDay).forEach(d=>{const dt=new Date(d+'T00:00');if(dt.getMonth()==calMonth&&dt.getFullYear()==calYear)monthPnL+=byDay[d]});
+  let cells='';['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(d=>cells+=`<div class="dow">${d}</div>`);
+  for(let i=0;i<startDow;i++)cells+=`<div class="day empty"></div>`;
+  for(let d=1;d<=days;d++){const key=`${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const p=byDay[key];const cls=p>0?'win':p<0?'loss':'';
+    cells+=`<div class="day ${cls}"><div class="n">${d}</div>${p!=null?`<div class="p ${p>0?'green':'red'}">${fmt$(p)}</div>`:''}</div>`;}
+  document.getElementById('v-calendar').innerHTML=`
+    <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:12px">
+      <div><button class="btn ghost sm" onclick="calNav(-1)">‹</button> <b style="font-size:16px">${mName} ${calYear}</b> <button class="btn ghost sm" onclick="calNav(1)">›</button></div>
+      <div class="card stat" style="flex:0"><div class="l">Month P/L</div><div class="v ${monthPnL>0?'green':monthPnL<0?'red':''}">${fmt$(monthPnL)}</div></div>
+    </div>
+    <div class="card"><div class="cal">${cells}</div></div>`;
+}
+function calNav(d){calMonth+=d;if(calMonth<0){calMonth=11;calYear--}if(calMonth>11){calMonth=0;calYear++}renderCalendar()}
+
+function renderCalculators(){
+  document.getElementById('v-calculators').innerHTML=`
+   <div class="row">
+    <div class="card" style="flex:1;min-width:300px"><h3>Position Size / Risk Calculator</h3>
+      <div class="grid">
+        <div class="field"><label>Account Balance</label><input type="number" id="c_bal" value="20000" oninput="runCalc()"></div>
+        <div class="field"><label>Risk %</label><input type="number" step="any" id="c_risk" value="1" oninput="runCalc()"></div>
+        <div class="field"><label>Entry Price</label><input type="number" step="any" id="c_entry" value="10" oninput="runCalc()"></div>
+        <div class="field"><label>Stop-Loss Price</label><input type="number" step="any" id="c_stop" value="8" oninput="runCalc()"></div>
+        <div class="field"><label>Target Price</label><input type="number" step="any" id="c_target" value="14" oninput="runCalc()"></div>
+        <div class="field"><label>$ per point (mult)</label><input type="number" step="any" id="c_mult" value="1" oninput="runCalc()"></div>
+      </div>
+      <div id="calcOut" class="grid" style="margin-top:6px"></div>
+      <div class="help">Risk Amount = balance × risk%. Position size = risk amount ÷ (|entry−stop| × mult).</div>
+    </div>
+   </div>`;
+  runCalc();
+}
+function runCalc(){
+  const g=id=>+document.getElementById(id).value;
+  const bal=g('c_bal'),risk=g('c_risk'),entry=g('c_entry'),stop=g('c_stop'),target=g('c_target'),mult=g('c_mult')||1;
+  const riskAmt=bal*risk/100, perUnit=Math.abs(entry-stop)*mult;
+  const size=perUnit?riskAmt/perUnit:0, cost=size*entry*mult, pctPort=bal?cost/bal*100:0;
+  const reward=Math.abs(target-entry)*size*mult, rr=Math.abs(entry-stop)?Math.abs(target-entry)/Math.abs(entry-stop):0;
+  const o=document.getElementById('calcOut');if(!o)return;
+  const box=(l,v,c='')=>`<div class="card stat" style="background:var(--panel2)"><div class="l">${l}</div><div class="v ${c}">${v}</div></div>`;
+  o.innerHTML=box('Risk Amount',fmt$(riskAmt),'red')+box('Position Size',size.toFixed(2))+box('Total Cost',fmt$(cost))
+    +box('% of Portfolio',pctPort.toFixed(2)+'%')+box('Reward Amount',fmt$(reward),'green')+box('Risk / Reward',rr.toFixed(2),rr>=2?'green':'yellow');
+}
+
+function renderRules(){
+  document.getElementById('v-rules').innerHTML=`
+   <div class="card"><div class="row" style="justify-content:space-between"><h3>Trade Rules / Routine</h3><button class="btn sm" onclick="addRule()">+ Rule</button></div>
+   <ul class="rules-list" style="list-style:none;margin-top:10px">
+     ${db.rules.map((r,i)=>`<li>✅ <input value="${r.replace(/"/g,'&quot;')}" onchange="db.rules[${i}]=this.value;save()"><button class="btn ghost sm" onclick="db.rules.splice(${i},1);save()">✕</button></li>`).join('')}
+   </ul>
+   <div class="help" style="margin-top:10px">Patience · Discipline · Courage — review these before every session.</div></div>`;
+}
+function addRule(){db.rules.push('New rule...');save()}
+
+function renderGlossary(){
+  document.getElementById('v-glossary').innerHTML=`
+   <div class="card glossary"><h3>Glossary of Trading Terms</h3><dl>
+   ${db.glossary.map(t=>`<dt>${t.term}</dt><dd>${t.def}</dd>`).join('')}
+   </dl></div>`;
+}
+function defaultGlossary(){return[
+  {term:'Risk/Reward (R:R)',def:'Ratio of potential profit to potential loss on a trade. Aim ≥ 2:1.'},
+  {term:'R-multiple',def:'A trade\'s result expressed in units of initial risk. +2R = made twice what you risked.'},
+  {term:'Expectancy',def:'Average $ you expect per trade = (win% × avg win) − (loss% × avg loss).'},
+  {term:'Profit Factor',def:'Gross profit ÷ gross loss. Above 1 is profitable; above 2 is strong.'},
+  {term:'Position Size',def:'Number of shares/contracts, set so a stop-out loses only your planned risk %.'},
+  {term:'Stop Loss',def:'Pre-set exit price that caps your loss if the trade goes against you.'},
+  {term:'Win Rate',def:'Percentage of trades that are profitable. High win rate ≠ profitable without good R:R.'},
+  {term:'Drawdown',def:'Peak-to-trough decline in account equity.'},
+];}
+
+/* ---------- trade CRUD ---------- */
+function openTrade(id){
+  editId=id||null;const t=id?db.trades.find(x=>x.id==id):{};
+  document.getElementById('tmTitle').textContent=id?'Edit Trade':'New Trade';
+  const set=(f,v)=>document.getElementById(f).value=v??'';
+  set('f_dateOpened',t.dateOpened||new Date().toISOString().slice(0,10));set('f_timeOpened',t.timeOpened);
+  set('f_asset',t.asset);set('f_direction',t.direction||'Long');set('f_account',t.account);set('f_strategy',t.strategy);
+  set('f_grade',t.grade||'B');set('f_type',t.type||'Stock');set('f_size',t.size);set('f_mult',t.mult??1);
+  set('f_entry',t.entry);set('f_stop',t.stop);set('f_target',t.target);set('f_dateClosed',t.dateClosed);set('f_exit',t.exit);
+  set('f_notes',t.notes);set('f_link',t.link);
+  document.getElementById('tradeModal').classList.add('open');
+}
+function closeModal(){document.getElementById('tradeModal').classList.remove('open')}
+function saveTrade(){
+  const g=f=>document.getElementById(f).value;
+  const t={id:editId||Date.now()+''+Math.floor(Math.random()*999),
+    dateOpened:g('f_dateOpened'),timeOpened:g('f_timeOpened'),asset:g('f_asset').toUpperCase(),direction:g('f_direction'),
+    account:g('f_account'),strategy:g('f_strategy'),grade:g('f_grade'),type:g('f_type'),
+    size:g('f_size'),mult:g('f_mult'),entry:g('f_entry'),stop:g('f_stop'),target:g('f_target'),
+    dateClosed:g('f_dateClosed'),exit:g('f_exit'),notes:g('f_notes'),link:g('f_link')};
+  if(!t.asset||!t.entry){alert('Asset and Entry are required.');return}
+  if(editId){const i=db.trades.findIndex(x=>x.id==editId);db.trades[i]=t}else db.trades.push(t);
+  closeModal();save();
+}
+function delTrade(id){if(confirm('Delete this trade?')){db.trades=db.trades.filter(t=>t.id!=id);save()}}
+
+function saveJournal(){
+  const g=f=>document.getElementById(f).value;
+  const e={id:Date.now()+'',date:g('j_date'),mood:g('j_mood'),bias:g('j_bias'),events:g('j_events'),
+    plan:g('j_plan'),emotions:g('j_emotions'),sys:g('j_sys'),loss:g('j_loss'),risk:g('j_risk')};
+  if(!e.date){alert('Date required');return}
+  db.journal.push(e);save();
+}
+function delJournal(id){db.journal=db.journal.filter(e=>e.id!=id);save()}
+
+/* ---------- backup ---------- */
+function exportData(){const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='trading-journal-'+new Date().toISOString().slice(0,10)+'.json';a.click();}
+function importData(ev){const f=ev.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{try{db=JSON.parse(r.result);save();alert('Imported ✓')}catch(e){alert('Invalid file')}};r.readAsText(f);}
+
+buildNav();render();
+</script>
+</body>
+</html>
